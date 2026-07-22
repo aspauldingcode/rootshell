@@ -2,9 +2,20 @@
 
 End-to-end demos and reference bindings for the **rootshell WASM runtime**:
 the on-device sandbox that lets you compile CLI tools in any language that
-targets WASI Preview 1 (C/C++ via clang/wasi-sdk, Rust, Go, TinyGo, Zig,
-AssemblyScript, and so on) and run them on iPhone, iPad, and Vision Pro by
+targets WASI Preview 1 or Preview 2 (C/C++ via clang/wasi-sdk, Rust, Go, TinyGo, Zig,
+AssemblyScript, Swift, and so on) and run them on iPhone, iPad, and Vision Pro by
 dropping the resulting `.wasm` into the rootshell directory.
+
+## WASI Preview 1 vs Preview 2
+
+Rootshell supports **both** WASI Preview 1 and Preview 2:
+
+- **WASI P1**: Original implementation with custom `rootshell_socket_*` host ABI
+- **WASI P2**: Component Model-based with standard `wasi:sockets/*` WIT interfaces
+
+See [WASI_P2_GUIDE.md](WASI_P2_GUIDE.md) for a comprehensive guide to WASI Preview 2 support.
+
+### WASI Preview 1 Implementations
 
 Three reference implementations, same surface area:
 
@@ -91,6 +102,19 @@ $ ./wasm-demo.wasm all          # full battery against real internet hosts
 The WASM runtime is **iOS / visionOS only**. macOS uses a real native
 shell with full fork/exec, so `.wasm` files there are just data; run the
 underlying tool directly instead.
+
+### WASI Preview 2 Implementations
+
+Three reference implementations using standard WASI 0.2 APIs:
+
+| Demo                | Language | Path                 | Builds with |
+|---------------------|----------|----------------------|-------------|
+| `wasm-demo-rust-p2` | Rust     | [`rust-p2/`](rust-p2/) | Rust 1.82+ (`rustup target add wasm32-wasip2`) |
+| `wasm-demo-go-p2`   | Go       | [`go-p2/`](go-p2/)   | Go 1.23+ (`GOOS=wasip2 GOARCH=wasm`) |
+| `wasm-demo-swift-p2`| Swift    | [`swift-p2/`](swift-p2/) | Swift 6.3+ with wasm32-wasip2 SDK |
+
+All three use the Component Model and standard `wasi:sockets/*` WIT interfaces.
+Build and run the same way as P1 demos. See [WASI_P2_GUIDE.md](WASI_P2_GUIDE.md) for details.
 
 ---
 

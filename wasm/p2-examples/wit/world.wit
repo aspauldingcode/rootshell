@@ -1,0 +1,38 @@
+// Example WIT world definition for a WASI P2 CLI command
+// This shows the structure of a typical P2 component
+
+package example:demo;
+
+world cli-command {
+    // Standard WASI CLI imports
+    import wasi:cli/environment@0.2.0;
+    import wasi:cli/exit@0.2.0;
+    import wasi:cli/stdin@0.2.0;
+    import wasi:cli/stdout@0.2.0;
+    import wasi:cli/stderr@0.2.0;
+    
+    // Clock and random
+    import wasi:clocks/wall-clock@0.2.0;
+    import wasi:clocks/monotonic-clock@0.2.0;
+    import wasi:random/random@0.2.0;
+    
+    // Filesystem (if needed)
+    import wasi:filesystem/types@0.2.0;
+    import wasi:filesystem/preopens@0.2.0;
+    
+    // Sockets and networking
+    import wasi:sockets/network@0.2.0;
+    import wasi:sockets/instance-network@0.2.0;
+    import wasi:sockets/tcp@0.2.0;
+    import wasi:sockets/tcp-create-socket@0.2.0;
+    import wasi:sockets/udp@0.2.0;
+    import wasi:sockets/udp-create-socket@0.2.0;
+    import wasi:sockets/ip-name-lookup@0.2.0;
+    
+    // I/O streams and polling
+    import wasi:io/streams@0.2.0;
+    import wasi:io/poll@0.2.0;
+    
+    // Export the command entry point
+    export wasi:cli/run@0.2.0;
+}

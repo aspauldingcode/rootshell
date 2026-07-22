@@ -1,0 +1,13 @@
+[package]
+name = "wasm-demo-rust-p2"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+# WASI 0.2 (Preview 2) bindings
+wasi = "0.13"
+
+[profile.release]
+opt-level = "z"
+lto = true
+strip = true
