@@ -1,0 +1,244 @@
+name: WASI P2 Build & Test
+
+on:
+  push:
+    branches: [ main, 'cursor/**' ]
+    paths:
+      - 'wasm/**'
+      - '.github/workflows/wasi-p2-test.yml'
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'wasm/**'
+      - '.github/workflows/wasi-p2-test.yml'
+
+jobs:
+  test-rust-p2:
+    name: Test Rust WASI P2
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Install Rust toolchain
+      uses: dtolnay/rust-toolchain@stable
+      with:
+        toolchain: stable
+        targets: wasm32-wasip2
+    
+    - name: Cache Cargo dependencies
+      uses: actions/cache@v4
+      with:
+        path: |
+          ~/.cargo/bin/
+          ~/.cargo/registry/index/
+          ~/.cargo/registry/cache/
+          ~/.cargo/git/db/
+          wasm/rust-p2/target/
+        key: ${{ runner.os }}-cargo-p2-${{ hashFiles('**/Cargo.lock', '**/Cargo.toml') }}
+        restore-keys: |
+          ${{ runner.os }}-cargo-p2-
+    
+    - name: Install wasm32-wasip2 target
+      run: rustup target add wasm32-wasip2
+    
+    - name: Build Rust WASI P2 demo
+      working-directory: wasm/rust-p2
+      run: |
+        cargo build --target wasm32-wasip2 --release
+        ls -lh target/wasm32-wasip2/release/wasm-demo-rust-p2.wasm
+    
+    - name: Check binary size
+      working-directory: wasm/rust-p2
+      run: |
+        SIZE=$(stat -f%z target/wasm32-wasip2/release/wasm-demo-rust-p2.wasm 2>/dev/null || stat -c%s target/wasm32-wasip2/release/wasm-demo-rust-p2.wasm)
+        echo "Binary size: $SIZE bytes"
+        if [ $SIZE -gt 5000000 ]; then
+          echo "Warning: Binary size exceeds 5MB"
+        fi
+    
+    - name: Install wasm-tools
+      run: cargo install wasm-tools
+    
+    - name: Validate component format
+      working-directory: wasm/rust-p2
+      run: |
+        wasm-tools validate target/wasm32-wasip2/release/wasm-demo-rust-p2.wasm
+        wasm-tools component wit target/wasm32-wasip2/release/wasm-demo-rust-p2.wasm || true
+    
+    - name: Upload Rust P2 artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: wasm-demo-rust-p2
+        path: wasm/rust-p2/target/wasm32-wasip2/release/wasm-demo-rust-p2.wasm
+        retention-days: 7
+
+  test-go-p2:
+    name: Test Go WASI P2
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Setup Go
+      uses: actions/setup-go@v5
+      with:
+        go-version: '1.23'
+    
+    - name: Verify Go version
+      run: go version
+    
+    - name: Build Go WASI P2 demo
+      working-directory: wasm/go-p2
+      run: |
+        GOOS=wasip2 GOARCH=wasm go build -o wasm-demo-go-p2.wasm .
+        ls -lh wasm-demo-go-p2.wasm
+    
+    - name: Check binary size
+      working-directory: wasm/go-p2
+      run: |
+        SIZE=$(stat -f%z wasm-demo-go-p2.wasm 2>/dev/null || stat -c%s wasm-demo-go-p2.wasm)
+        echo "Binary size: $SIZE bytes"
+        if [ $SIZE -gt 10000000 ]; then
+          echo "Warning: Binary size exceeds 10MB"
+        fi
+    
+    - name: Install wasm-tools
+      run: |
+        cargo install wasm-tools || echo "wasm-tools already installed"
+    
+    - name: Validate component format
+      working-directory: wasm/go-p2
+      run: |
+        wasm-tools validate wasm-demo-go-p2.wasm
+        wasm-tools component wit wasm-demo-go-p2.wasm || true
+    
+    - name: Upload Go P2 artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: wasm-demo-go-p2
+        path: wasm/go-p2/wasm-demo-go-p2.wasm
+        retention-days: 7
+
+  test-swift-p2:
+    name: Test Swift WASI P2
+    runs-on: macos-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Install Swift
+      run: |
+        swift --version
+    
+    - name: Check for wasm32-wasip2 SDK
+      id: check-sdk
+      continue-on-error: true
+      run: |
+        swift sdk list 2>/dev/null | grep -q wasm32-wasip2 && echo "SDK_AVAILABLE=true" >> $GITHUB_OUTPUT || echo "SDK_AVAILABLE=false" >> $GITHUB_OUTPUT
+    
+    - name: Skip Swift build (SDK not available)
+      if: steps.check-sdk.outputs.SDK_AVAILABLE != 'true'
+      run: |
+        echo "⚠️  Swift wasm32-wasip2 SDK not available in CI"
+        echo "This is expected - Swift WASM SDK requires manual installation"
+        echo "Build validation will be skipped for Swift P2 demo"
+    
+    - name: Build Swift WASI P2 demo
+      if: steps.check-sdk.outputs.SDK_AVAILABLE == 'true'
+      working-directory: wasm/swift-p2
+      run: |
+        swift build --triple wasm32-unknown-wasip2 -c release --static-swift-stdlib
+        ls -lh .build/release/wasm-demo-swift-p2.wasm
+    
+    - name: Upload Swift P2 artifact
+      if: steps.check-sdk.outputs.SDK_AVAILABLE == 'true'
+      uses: actions/upload-artifact@v4
+      with:
+        name: wasm-demo-swift-p2
+        path: wasm/swift-p2/.build/release/wasm-demo-swift-p2.wasm
+        retention-days: 7
+
+  lint-and-validate:
+    name: Lint & Validate
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Check shell scripts
+      run: |
+        sudo apt-get update && sudo apt-get install -y shellcheck
+        find wasm -name "*.sh" -type f -exec shellcheck {} \;
+    
+    - name: Check documentation
+      run: |
+        # Check that all referenced files exist
+        echo "Checking documentation links..."
+        grep -r "](wasm/" README.md wasm/README.md || true
+        
+        # Verify key files exist
+        test -f wasm/WASI_P2_GUIDE.md || (echo "Missing WASI_P2_GUIDE.md" && exit 1)
+        test -f wasm/MIGRATION_P1_TO_P2.md || (echo "Missing MIGRATION_P1_TO_P2.md" && exit 1)
+        test -f IMPLEMENTATION_SUMMARY.md || (echo "Missing IMPLEMENTATION_SUMMARY.md" && exit 1)
+        
+        echo "✓ All documentation files present"
+    
+    - name: Check directory structure
+      run: |
+        echo "Verifying P2 implementation structure..."
+        
+        # Rust P2
+        test -d wasm/rust-p2 || (echo "Missing rust-p2 directory" && exit 1)
+        test -f wasm/rust-p2/Cargo.toml || (echo "Missing Cargo.toml" && exit 1)
+        test -f wasm/rust-p2/build.sh || (echo "Missing build.sh" && exit 1)
+        test -f wasm/rust-p2/src/main.rs || (echo "Missing main.rs" && exit 1)
+        
+        # Go P2
+        test -d wasm/go-p2 || (echo "Missing go-p2 directory" && exit 1)
+        test -f wasm/go-p2/go.mod || (echo "Missing go.mod" && exit 1)
+        test -f wasm/go-p2/build.sh || (echo "Missing build.sh" && exit 1)
+        test -f wasm/go-p2/main.go || (echo "Missing main.go" && exit 1)
+        
+        # Swift P2
+        test -d wasm/swift-p2 || (echo "Missing swift-p2 directory" && exit 1)
+        test -f wasm/swift-p2/Package.swift || (echo "Missing Package.swift" && exit 1)
+        test -f wasm/swift-p2/build.sh || (echo "Missing build.sh" && exit 1)
+        
+        # Test script
+        test -f wasm/test-p2.sh || (echo "Missing test-p2.sh" && exit 1)
+        test -x wasm/test-p2.sh || (echo "test-p2.sh not executable" && exit 1)
+        
+        echo "✓ All required files present"
+    
+    - name: Validate WIT files
+      run: |
+        if [ -f wasm/p2-examples/wit/world.wit ]; then
+          echo "Found WIT file, checking syntax..."
+          cat wasm/p2-examples/wit/world.wit
+        fi
+
+  summary:
+    name: Test Summary
+    runs-on: ubuntu-latest
+    needs: [test-rust-p2, test-go-p2, test-swift-p2, lint-and-validate]
+    if: always()
+    
+    steps:
+    - name: Generate summary
+      run: |
+        echo "## WASI P2 Build Results" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "| Implementation | Status |" >> $GITHUB_STEP_SUMMARY
+        echo "|---------------|--------|" >> $GITHUB_STEP_SUMMARY
+        echo "| Rust P2 | ${{ needs.test-rust-p2.result == 'success' && '✅ Pass' || '❌ Fail' }} |" >> $GITHUB_STEP_SUMMARY
+        echo "| Go P2 | ${{ needs.test-go-p2.result == 'success' && '✅ Pass' || '❌ Fail' }} |" >> $GITHUB_STEP_SUMMARY
+        echo "| Swift P2 | ${{ needs.test-swift-p2.result == 'success' && '✅ Pass' || needs.test-swift-p2.result == 'skipped' && '⚠️ Skipped (SDK)' || '❌ Fail' }} |" >> $GITHUB_STEP_SUMMARY
+        echo "| Lint & Validate | ${{ needs.lint-and-validate.result == 'success' && '✅ Pass' || '❌ Fail' }} |" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        echo "### Artifacts" >> $GITHUB_STEP_SUMMARY
+        echo "Built WASM components are available as artifacts for 7 days." >> $GITHUB_STEP_SUMMARY

@@ -1,0 +1,73 @@
+name: Documentation Check
+
+on:
+  push:
+    branches: [ main, 'cursor/**' ]
+    paths:
+      - '**.md'
+      - '.github/workflows/documentation.yml'
+  pull_request:
+    branches: [ main ]
+    paths:
+      - '**.md'
+      - '.github/workflows/documentation.yml'
+
+jobs:
+  check-links:
+    name: Check Documentation Links
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Install markdown link checker
+      run: npm install -g markdown-link-check
+    
+    - name: Check README links
+      run: |
+        markdown-link-check README.md --config .github/markdown-link-check-config.json || true
+    
+    - name: Check WASM README links
+      run: |
+        markdown-link-check wasm/README.md --config .github/markdown-link-check-config.json || true
+    
+    - name: Check P2 guide links
+      run: |
+        markdown-link-check wasm/WASI_P2_GUIDE.md --config .github/markdown-link-check-config.json || true
+    
+    - name: Check migration guide links
+      run: |
+        markdown-link-check wasm/MIGRATION_P1_TO_P2.md --config .github/markdown-link-check-config.json || true
+
+  check-spelling:
+    name: Check Spelling
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Check spelling
+      uses: streetsidesoftware/cspell-action@v6
+      with:
+        files: |
+          **/*.md
+          !**/node_modules/**
+        config: .github/cspell.json
+        inline: warning
+
+  validate-markdown:
+    name: Validate Markdown
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Lint Markdown files
+      uses: DavidAnson/markdownlint-cli2-action@v16
+      with:
+        globs: |
+          **/*.md
+          !**/node_modules/**

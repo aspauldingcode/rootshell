@@ -6,6 +6,15 @@
 
 <p align="center">A free, Metal-accelerated terminal emulator for iPhone, iPad, Vision Pro, and Mac.</p>
 
+<p align="center">
+  <a href="https://github.com/aspauldingcode/rootshell/actions/workflows/wasi-p2-test.yml">
+    <img src="https://github.com/aspauldingcode/rootshell/actions/workflows/wasi-p2-test.yml/badge.svg" alt="WASI P2 Tests">
+  </a>
+  <a href="https://github.com/aspauldingcode/rootshell/actions/workflows/documentation.yml">
+    <img src="https://github.com/aspauldingcode/rootshell/actions/workflows/documentation.yml/badge.svg" alt="Documentation">
+  </a>
+</p>
+
 **[Website](https://www.rootshell.com)** · **[App Store](https://apps.apple.com/app/rootshell-local-terminal-ssh/id6755794662)** · **[App Store (China)](https://apps.apple.com/app/rootshell-%E6%9C%AC%E5%9C%B0%E7%BB%88%E7%AB%AF-ssh/id6763402687)** · **[Release Notes](https://www.rootshell.com/release-notes.html)** · **[TestFlight Beta](https://testflight.apple.com/join/DEVnH3N2)** · **[macOS Download](https://www.rootshell.com/downloads/rootshell-macos-latest.tar.xz)**
 
 <a href="https://apps.apple.com/app/rootshell-local-terminal-ssh/id6755794662">
