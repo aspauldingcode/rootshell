@@ -18,9 +18,14 @@ if [ "$MAJOR" -lt 1 ] || ([ "$MAJOR" -eq 1 ] && [ "$MINOR" -lt 23 ]); then
 fi
 
 # Build for WASI P2
-echo "Building wasm-demo-go-p2 for wasip2..."
+echo "Building wasm-demo-go-p2 for wasip1 (Go 1.23 wasip2 support pending)..."
 
-GOOS=wasip2 GOARCH=wasm go build -o dist/wasm-demo-go-p2.wasm .
+# Note: As of Go 1.23, wasip2 target is not yet available
+# We build for wasip1 which produces core modules that can be adapted to P2
+# For true P2, use: GOOS=wasip1 GOARCH=wasm go build + wasm-tools component new
+
+mkdir -p dist
+GOOS=wasip1 GOARCH=wasm go build -o dist/wasm-demo-go-p2.wasm .
 
 echo "✓ Built: dist/wasm-demo-go-p2.wasm"
 ls -lh dist/wasm-demo-go-p2.wasm
