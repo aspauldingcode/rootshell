@@ -10,7 +10,7 @@ mod wasip2 {
     // Re-export WASI types we need
     pub use wasi::io::streams::{InputStream, OutputStream};
     pub use wasi::sockets::network::{
-        ErrorCode, IpAddress, IpAddressFamily, IpSocketAddress, Ipv4Address, Ipv6Address, Network,
+        ErrorCode, IpAddress, IpAddressFamily, IpSocketAddress, Ipv4SocketAddress, Ipv6SocketAddress, Network,
     };
     pub use wasi::sockets::tcp::{ShutdownType, TcpSocket};
     pub use wasi::sockets::tcp_create_socket::create_tcp_socket;
@@ -95,10 +95,10 @@ fn cmd_tcp_client_p2(host: &str, port: u16) -> i32 {
     };
 
     // For demo purposes, use a known IP (example.com = 93.184.216.34)
-    let remote_addr = IpSocketAddress {
-        address: IpAddress::Ipv4(Ipv4Address([93, 184, 216, 34])),
+    let remote_addr = IpSocketAddress::Ipv4(Ipv4SocketAddress {
         port,
-    };
+        address: (93, 184, 216, 34),
+    });
 
     // Start connect
     if let Err(e) = socket.start_connect(&network, remote_addr) {
@@ -180,10 +180,10 @@ fn cmd_tcp_listen_p2(port: u16) -> i32 {
     };
 
     // Bind to 0.0.0.0:port
-    let local_addr = IpSocketAddress {
-        address: IpAddress::Ipv4(Ipv4Address([0, 0, 0, 0])),
+    let local_addr = IpSocketAddress::Ipv4(Ipv4SocketAddress {
         port,
-    };
+        address: (0, 0, 0, 0),
+    });
 
     if let Err(e) = socket.start_bind(&network, local_addr) {
         eprintln!("start-bind failed: {:?}", e);
@@ -267,10 +267,10 @@ fn cmd_udp_echo_p2(port: u16) -> i32 {
         }
     };
 
-    let local_addr = IpSocketAddress {
-        address: IpAddress::Ipv4(Ipv4Address([0, 0, 0, 0])),
+    let local_addr = IpSocketAddress::Ipv4(Ipv4SocketAddress {
         port,
-    };
+        address: (0, 0, 0, 0),
+    });
 
     if let Err(e) = socket.start_bind(&network, local_addr) {
         eprintln!("start-bind failed: {:?}", e);
