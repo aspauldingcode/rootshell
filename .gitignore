@@ -1,6 +1,24 @@
-.DS_Store
+# Nix
+result
+result-*
+.direnv/
+
+# Rust
+**/target/
+**/Cargo.lock
+
+# Go
+**/go.sum
+
+# Build artifacts
+**/dist/
+
+# IDE
+.vscode/
+.idea/
 *.swp
 *.swo
 *~
-.idea/
-.vscode/
+
+# macOS
+.DS_Store
