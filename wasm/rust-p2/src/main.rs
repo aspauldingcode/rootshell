@@ -8,16 +8,13 @@ use std::io::{self, Write};
 #[cfg(all(target_arch = "wasm32", target_os = "wasi", target_env = "p2"))]
 mod wasip2 {
     // Re-export WASI types we need
-    pub use wasi::io::streams::{InputStream, OutputStream};
     pub use wasi::sockets::network::{
-        ErrorCode, IpAddress, IpAddressFamily, IpSocketAddress, Ipv4SocketAddress, Ipv6SocketAddress, Network,
+        IpAddressFamily, IpSocketAddress, Ipv4SocketAddress,
     };
-    pub use wasi::sockets::tcp::{ShutdownType, TcpSocket};
     pub use wasi::sockets::tcp_create_socket::create_tcp_socket;
-    pub use wasi::sockets::udp::UdpSocket;
     pub use wasi::sockets::udp_create_socket::create_udp_socket;
     pub use wasi::sockets::instance_network::instance_network;
-    pub use wasi::sockets::ip_name_lookup::{resolve_addresses, ResolveAddressStream};
+    pub use wasi::sockets::ip_name_lookup::resolve_addresses;
 }
 
 #[cfg(all(target_arch = "wasm32", target_os = "wasi", target_env = "p2"))]
